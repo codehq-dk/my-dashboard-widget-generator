@@ -3,6 +3,12 @@
 
 --------------------
 
+## Version 1.0.4
+31-12-2026
+### Changes
+* Added missing icon i form
+* Add runtime folder for saving settings
+
 ## Version 1.0.3
 31-12-2026
 ### Changes

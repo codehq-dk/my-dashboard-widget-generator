@@ -178,6 +178,7 @@ class GenerateWidgetCommand extends Command
         $viewClass = $className . 'WidgetView';
         $formClass = $className . 'WidgetFormView';
         $phpName = var_export($name, true);
+        $htmlName = htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $phpSlug = var_export($slug, true);
         $phpPackageVendor = var_export($packageVendor, true);
         $phpPackage = var_export($package, true);
@@ -375,6 +376,7 @@ class GenerateWidgetCommand extends Command
                 <?php
 
                 use {$namespace}\\Form\\{$formClass};
+                use {$namespace}\\{$baseName}Type;
 
                 /** @var {$formClass} \$view */
                 ?>
@@ -386,7 +388,10 @@ class GenerateWidgetCommand extends Command
                 <body>
                 <?= \$view->getHelper()->getDesignHeader() ?>
                 <main class="container p-2">
-                    <h1>Hello World widget settings</h1>
+                    <div class="is-flex is-align-items-center my-3">
+                        <img class="image is-64x64 mr-2" src="<?= \$view->getHelper()->getWidgetTypeIconUrl(new {$baseName}Type()) ?>" alt="">
+                        <h4 class="title is-4">Indstilling af {$htmlName}-widget</h4>
+                    </div>
                     <form action="<?= \$view->getHelper()->getWidgetFormPostUrl() ?>" method="post">
                         <?= \$view->getHelper()->insertCommonHiddenFormElements() ?>
                         <?= \$view->getHelper()->insertPredefinedSettingsDropdown() ?>
@@ -504,6 +509,7 @@ class GenerateWidgetCommand extends Command
                 PHP . "\n",
             'public/logo-type2.png' => $logo,
             'public/logo-type2.LICENSE' => $logoLicense,
+            'runtime/.gitkeep' => '',
             "public/assets/widgets/{$slug}/icon/{$slug}.svg" => <<<SVG
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Widget">
                     <rect x="4" y="8" width="56" height="44" rx="4" fill="#2f6b45"/>

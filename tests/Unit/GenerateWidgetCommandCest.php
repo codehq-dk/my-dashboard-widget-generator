@@ -46,6 +46,7 @@ class GenerateWidgetCommandCest
         $I->assertFileExists($this->projectDir . '/src/HelloWorldWidgetProvider.php');
         $I->assertFileExists($this->projectDir . '/src/View/HelloWorldWidgetView.php');
         $I->assertFileExists($this->projectDir . '/src/Form/HelloWorldWidgetFormView.php');
+        $I->assertFileExists($this->projectDir . '/runtime/.gitkeep');
         $I->assertFileExists($this->projectDir . '/public/index.php');
         $I->assertFileExists($this->projectDir . '/public/logo-type2.png');
         $I->assertFileExists($this->projectDir . '/public/logo-type2.LICENSE');
@@ -126,7 +127,10 @@ class GenerateWidgetCommandCest
 
         $formHelper = Stub::makeEmpty(
             WidgetTypeFormHelperInterface::class,
-            ['getTypeSpecificSettings' => $settings]
+            [
+                'getTypeSpecificSettings' => $settings,
+                'getWidgetTypeIconUrl' => 'widget-icon.svg',
+            ]
         );
         $formClass = $widgetNamespace . '\\Form\\HelloWorldWidgetFormView';
         $form = new $formClass($formHelper);
@@ -140,6 +144,8 @@ class GenerateWidgetCommandCest
         $I->assertSame('<b>Saved & shown</b>', $settings->getSetupHelperText());
         $I->assertStringContainsString('name="message"', (string) $formHtml);
         $I->assertStringContainsString('value="&lt;b&gt;Saved &amp; shown&lt;/b&gt;"', (string) $formHtml);
+        $I->assertStringContainsString('src="widget-icon.svg"', (string) $formHtml);
+        $I->assertStringContainsString('Indstilling af Hello World-widget', (string) $formHtml);
         $I->assertStringContainsString('&lt;b&gt;Saved &amp; shown&lt;/b&gt;', (string) $widgetHtml);
     }
 

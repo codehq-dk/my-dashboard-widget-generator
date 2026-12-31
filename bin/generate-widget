@@ -1,0 +1,17 @@
+#!/usr/bin/env php
+<?php
+
+use CodeHqDk\MyDashboard\WidgetGenerator\Command\GenerateWidgetCommand;
+use Symfony\Component\Console\Application;
+
+$autoload = dirname(__DIR__, 3) . '/autoload.php';
+if (!is_file($autoload)) {
+    $autoload = dirname(__DIR__) . '/vendor/autoload.php';
+}
+
+require $autoload;
+
+$application = new Application('MyDashboard Widget Generator');
+$application->addCommand(new GenerateWidgetCommand());
+$application->setDefaultCommand('my-dashboard:widget:generate', true);
+$application->run();

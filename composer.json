@@ -3,11 +3,17 @@
     "description": "CodeHq-dk - Mydashboard module for generating a new widget",
     "type": "library",
     "require": {
-        "codehq-dk/my-dashboard-interfaces": "^4.0",
-        "codehq-dk/my-dashboard-blackboard-widget": "^2.0",
         "symfony/console": "^8.2",
         "symfony/filesystem": "^8.2",
         "symfony/string": "^8.2"
+    },
+    "require-dev": {
+        "codeception/codeception": "^5.3",
+        "codeception/module-asserts": "*",
+        "codeception/module-phpbrowser": "*",
+        "codeception/module-db": "^3.2",
+        "phpunit/phpunit": "^12.0",
+        "codeception/module-webdriver": "^4.0"
     },
     "license": "MIT",
     "autoload": {
@@ -15,6 +21,9 @@
             "CodeHqDk\\MyDashboard\\WidgetGenerator\\": "src/"
         }
     },
+    "bin": [
+        "bin/generate-widget"
+    ],
     "authors": [
         {
             "name": "Jesper Østergaard Jensen",

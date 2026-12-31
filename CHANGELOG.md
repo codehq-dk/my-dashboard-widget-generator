@@ -3,6 +3,11 @@
 
 --------------------
 
+## Version 1.0.6
+31-12-2026
+### Changes
+* Updated README.md with illustration
+
 ## Version 1.0.5
 31-12-2026
 ### Changes

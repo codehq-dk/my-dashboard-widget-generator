@@ -2,6 +2,8 @@
 
 Generate a complete, minimal MyDashboard widget scaffold from a Composer project.
 
+![Illustration](illustration.png)
+
 ## Usage
 
 Initialize the widget package with Composer, then install this generator as a development dependency:

@@ -3,6 +3,11 @@
 
 --------------------
 
+## Version 1.0.5
+31-12-2026
+### Changes
+* Added missing .gitignore entry
+
 ## Version 1.0.4
 31-12-2026
 ### Changes

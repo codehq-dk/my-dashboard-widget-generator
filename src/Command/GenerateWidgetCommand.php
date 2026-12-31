@@ -141,6 +141,24 @@ class GenerateWidgetCommand extends Command
         unset($composerJson['autoload']['psr-4'][$namespace]);
         $composerJson['autoload']['psr-4'][$namespacePrefix] = 'src/';
 
+        $gitignorePath = $projectDir . '/.gitignore';
+        if (is_file($gitignorePath)) {
+            if (!is_readable($gitignorePath)) {
+                $io->error('The existing .gitignore file is not readable.');
+
+                return Command::FAILURE;
+            }
+
+            $existingGitignore = file_get_contents($gitignorePath);
+            if ($existingGitignore === false) {
+                $io->error('The existing .gitignore file could not be read.');
+
+                return Command::FAILURE;
+            }
+
+            $files['.gitignore'] = $this->mergeGitignore($existingGitignore, $files['.gitignore']);
+        }
+
         $filesystem = new Filesystem();
         foreach ($files as $relativePath => $contents) {
             $filesystem->dumpFile($projectDir . '/' . $relativePath, $contents);
@@ -184,6 +202,7 @@ class GenerateWidgetCommand extends Command
         $phpPackage = var_export($package, true);
 
         return [
+            '.gitignore' => "/vendor/\n/node_modules/\n/runtime/\n",
             "src/{$baseName}Type.php" => <<<PHP
                 <?php
 
@@ -518,5 +537,20 @@ class GenerateWidgetCommand extends Command
                 </svg>
                 SVG . "\n",
         ];
+    }
+
+    private function mergeGitignore(string $existing, string $generated): string
+    {
+        $existing = str_replace(["\r\n", "\r"], "\n", $existing);
+        $lines = $existing === '' ? [] : explode("\n", rtrim($existing, "\n"));
+        $requiredLines = explode("\n", trim($generated));
+
+        foreach ($requiredLines as $line) {
+            if (!in_array($line, $lines, true)) {
+                $lines[] = $line;
+            }
+        }
+
+        return implode("\n", $lines) . "\n";
     }
 }

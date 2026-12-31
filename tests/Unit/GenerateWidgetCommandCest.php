@@ -47,6 +47,8 @@ class GenerateWidgetCommandCest
         $I->assertFileExists($this->projectDir . '/src/View/HelloWorldWidgetView.php');
         $I->assertFileExists($this->projectDir . '/src/Form/HelloWorldWidgetFormView.php');
         $I->assertFileExists($this->projectDir . '/runtime/.gitkeep');
+        $I->assertFileExists($this->projectDir . '/.gitignore');
+        $I->assertStringContainsString('/runtime/', (string) file_get_contents($this->projectDir . '/.gitignore'));
         $I->assertFileExists($this->projectDir . '/public/index.php');
         $I->assertFileExists($this->projectDir . '/public/logo-type2.png');
         $I->assertFileExists($this->projectDir . '/public/logo-type2.LICENSE');
@@ -173,6 +175,7 @@ class GenerateWidgetCommandCest
         // Arrange: put old content at a path that the generator creates.
         mkdir($this->projectDir . '/src', 0777, true);
         file_put_contents($this->projectDir . '/src/HelloWorldWidgetType.php', 'old widget type');
+        file_put_contents($this->projectDir . '/.gitignore', '/custom-cache/');
 
         // Act
         $commandTester = $this->executeCommand('Hello World', 'yes');
@@ -188,6 +191,9 @@ class GenerateWidgetCommandCest
             'old widget type',
             (string) file_get_contents($this->projectDir . '/src/HelloWorldWidgetType.php')
         );
+        $gitignore = (string) file_get_contents($this->projectDir . '/.gitignore');
+        $I->assertStringContainsString('/custom-cache/', $gitignore);
+        $I->assertStringContainsString('/runtime/', $gitignore);
     }
 
     private function executeCommandWithPrompt(string $name): CommandTester

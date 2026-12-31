@@ -63,10 +63,11 @@ class GenerateWidgetCommand extends Command
         if (
             !is_array($composerJson)
             || !is_array($composerJson['require'] ?? [])
+            || !is_array($composerJson['require-dev'] ?? [])
             || !is_array($composerJson['autoload'] ?? [])
             || !is_array($composerJson['autoload']['psr-4'] ?? [])
         ) {
-            $io->error('The project composer.json must contain valid require and autoload.psr-4 objects.');
+            $io->error('The project composer.json must contain valid require, require-dev, and autoload.psr-4 objects.');
 
             return Command::FAILURE;
         }
@@ -79,7 +80,24 @@ class GenerateWidgetCommand extends Command
         }
 
         $namespace = 'CodeHqDk\\MyDashboard\\Widget\\' . $className . 'Widget';
-        $files = $this->getFiles($namespace, $className, $slug, $name, $packageName);
+        $resourceDir = dirname(__DIR__, 2) . '/resources';
+        $logoPath = $resourceDir . '/logo-type2.png';
+        $logoLicensePath = $resourceDir . '/logo-type2.LICENSE';
+        if (!is_readable($logoPath) || !is_readable($logoLicensePath)) {
+            $io->error('The bundled widget logo or its license file is missing or unreadable.');
+
+            return Command::FAILURE;
+        }
+
+        $logo = file_get_contents($logoPath);
+        $logoLicense = file_get_contents($logoLicensePath);
+        if ($logo === false || $logoLicense === false) {
+            $io->error('The bundled widget logo or its license file could not be read.');
+
+            return Command::FAILURE;
+        }
+
+        $files = $this->getFiles($namespace, $className, $slug, $name, $packageName, $logo, $logoLicense);
 
         foreach (array_keys($files) as $relativePath) {
             if (file_exists($projectDir . '/' . $relativePath)) {
@@ -98,6 +116,8 @@ class GenerateWidgetCommand extends Command
 
         $composerJson['require'] ??= [];
         $composerJson['require']['codehq-dk/my-dashboard-interfaces'] ??= '^4.0';
+        $composerJson['require-dev'] ??= [];
+        $composerJson['require-dev']['codehq-dk/my-dashboard-widget-tester'] ??= '^1.0';
         $composerJson['autoload']['psr-4'] ??= [];
         $composerJson['autoload']['psr-4'][$namespace] = 'src/';
 
@@ -112,7 +132,7 @@ class GenerateWidgetCommand extends Command
 
         $io->success(sprintf('Generated the %s widget in %s.', $name, $projectDir));
         $io->listing([
-            'Run composer update to refresh dependencies and autoloading.',
+            'Run composer update codehq-dk/my-dashboard-interfaces codehq-dk/my-dashboard-widget-tester.',
             'Run npm install && npm run build to compile the widget assets.',
         ]);
 
@@ -127,7 +147,9 @@ class GenerateWidgetCommand extends Command
         string $className,
         string $slug,
         string $name,
-        string $packageName
+        string $packageName,
+        string $logo,
+        string $logoLicense
     ): array {
         [$packageVendor, $package] = explode('/', $packageName, 2);
         $baseName = $className . 'Widget';
@@ -409,6 +431,21 @@ class GenerateWidgetCommand extends Command
                     'vite' => '^6.4.1',
                 ],
             ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n",
+            'public/index.php' => <<<PHP
+                <?php
+
+                use CodeHqDk\\MyDashboard\\WidgetTester\\ProjectPaths;
+                use CodeHqDk\\MyDashboard\\WidgetTester\\WidgetTester;
+                use {$namespace}\\{$providerClass};
+
+                require dirname(__DIR__) . '/vendor/autoload.php';
+
+                \$projectPaths = new ProjectPaths(dirname(__DIR__));
+                \$widgetTester = new WidgetTester({$providerClass}::class, \$projectPaths);
+                \$widgetTester->start();
+                PHP . "\n",
+            'public/logo-type2.png' => $logo,
+            'public/logo-type2.LICENSE' => $logoLicense,
             "public/assets/widgets/{$slug}/icon/{$slug}.svg" => <<<SVG
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Widget">
                     <rect x="4" y="8" width="56" height="44" rx="4" fill="#2f6b45"/>

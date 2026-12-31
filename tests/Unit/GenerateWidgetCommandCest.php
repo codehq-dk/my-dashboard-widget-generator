@@ -42,7 +42,14 @@ class GenerateWidgetCommandCest
         $I->assertFileExists($this->projectDir . '/src/HelloWorldWidgetProvider.php');
         $I->assertFileExists($this->projectDir . '/src/View/HelloWorldWidgetView.php');
         $I->assertFileExists($this->projectDir . '/src/Form/HelloWorldWidgetFormView.php');
+        $I->assertFileExists($this->projectDir . '/public/index.php');
+        $I->assertFileExists($this->projectDir . '/public/logo-type2.png');
+        $I->assertFileExists($this->projectDir . '/public/logo-type2.LICENSE');
         $I->assertFileExists($this->projectDir . '/public/assets/widgets/hello-world/icon/hello-world.svg');
+
+        $logo = file_get_contents($this->projectDir . '/public/logo-type2.png');
+        $I->assertSame("\x89PNG\r\n\x1a\n", substr((string) $logo, 0, 8));
+        $I->assertStringContainsString('HelloWorldWidgetProvider::class', (string) file_get_contents($this->projectDir . '/public/index.php'));
 
         $composerJson = json_decode(
             (string) file_get_contents($this->projectDir . '/composer.json'),
@@ -51,6 +58,7 @@ class GenerateWidgetCommandCest
             JSON_THROW_ON_ERROR
         );
         $I->assertSame('^4.0', $composerJson['require']['codehq-dk/my-dashboard-interfaces']);
+        $I->assertSame('^1.0', $composerJson['require-dev']['codehq-dk/my-dashboard-widget-tester']);
         $I->assertSame(
             'src/',
             $composerJson['autoload']['psr-4']['CodeHqDk\\MyDashboard\\Widget\\HelloWorldWidget']

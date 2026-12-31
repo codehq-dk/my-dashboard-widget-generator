@@ -18,17 +18,17 @@ vendor/bin/generate-widget
 vendor/bin/generate-widget "Hello World"
 ```
 
-The command creates the PHP provider, widget type, settings, view and form classes, PHP templates, an SVG icon, and Vite/Sass/TypeScript source files. It also adds the widget namespace and `my-dashboard-interfaces` requirement to the package's `composer.json`. Existing generated file paths are never overwritten.
+The command creates the PHP provider, widget type, settings, view and form classes, PHP templates, the WidgetTester `public/index.php`, the `logo-type2.png` logo, an SVG icon, and Vite/Sass/TypeScript source files. It also adds the widget namespace, `my-dashboard-interfaces` requirement, and WidgetTester development requirement to the package's `composer.json`. Existing generated file paths are never overwritten.
 
 Refresh the Composer lockfile/autoloader and build the frontend assets:
 
 ```bash
-composer update codehq-dk/my-dashboard-interfaces
+composer update codehq-dk/my-dashboard-interfaces codehq-dk/my-dashboard-widget-tester
 npm install
 npm run build
 ```
 
-The compiled assets are written to `public/assets`, ready to be served by the dashboard. The generated view and form templates contain simple Hello World placeholders for you to replace.
+The compiled assets are written to `public/assets`, ready to be served by the dashboard. The generated `public/index.php` starts the WidgetTester for local development; run it with `php -S 127.0.0.1:8000 -t public`. The generated view and form templates contain simple Hello World placeholders for you to replace.
 
 ## Tests
 

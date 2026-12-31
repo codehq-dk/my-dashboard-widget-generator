@@ -1,0 +1,24 @@
+{
+    "name": "codehq-dk/my-dashboard-widget-generator",
+    "description": "CodeHq-dk - Mydashboard module for generating a new widget",
+    "type": "library",
+    "require": {
+        "codehq-dk/my-dashboard-interfaces": "^4.0",
+        "codehq-dk/my-dashboard-blackboard-widget": "^2.0",
+        "symfony/console": "^8.2",
+        "symfony/filesystem": "^8.2",
+        "symfony/string": "^8.2"
+    },
+    "license": "MIT",
+    "autoload": {
+        "psr-4": {
+            "CodeHqDk\\MyDashboard\\WidgetGenerator\\": "src/"
+        }
+    },
+    "authors": [
+        {
+            "name": "Jesper Østergaard Jensen",
+            "email": "jesper@onlinelife.dk"
+        }
+    ]
+}

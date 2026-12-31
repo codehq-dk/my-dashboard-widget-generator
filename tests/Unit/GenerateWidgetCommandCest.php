@@ -3,6 +3,10 @@
 namespace Tests\Unit;
 
 use CodeHqDk\MyDashboard\WidgetGenerator\Command\GenerateWidgetCommand;
+use CodeHqDk\MyDashboard\Interfaces\WidgetTypeFormHelperInterface;
+use CodeHqDk\MyDashboard\Interfaces\WidgetTypeSettings;
+use CodeHqDk\MyDashboard\Interfaces\WidgetTypeViewHelperInterface;
+use Codeception\Stub;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
@@ -67,8 +71,76 @@ class GenerateWidgetCommandCest
         $I->assertSame('^1.0', $composerJson['require-dev']['codehq-dk/my-dashboard-widget-tester']);
         $I->assertSame(
             'src/',
-            $composerJson['autoload']['psr-4']['CodeHqDk\\MyDashboard\\Widget\\HelloWorldWidget']
+            $composerJson['autoload']['psr-4']['CodeHqDk\\MyDashboard\\Widget\\HelloWorldWidget\\']
         );
+        $I->assertArrayNotHasKey(
+            'CodeHqDk\\MyDashboard\\Widget\\HelloWorldWidget',
+            $composerJson['autoload']['psr-4']
+        );
+    }
+
+    public function fixesAnExistingNamespaceWithoutTrailingSeparator(UnitTester $I): void
+    {
+        // Arrange: simulate the incorrect PSR-4 mapping written by the old generator.
+        $composerPath = $this->projectDir . '/composer.json';
+        $composerJson = json_decode((string) file_get_contents($composerPath), true, 512, JSON_THROW_ON_ERROR);
+        $namespace = 'CodeHqDk\\MyDashboard\\Widget\\IntervalsicuWidget';
+        $composerJson['autoload']['psr-4'] = [
+            $namespace . '\\' => 'src/',
+            $namespace => 'src/',
+        ];
+        file_put_contents($composerPath, json_encode($composerJson, JSON_THROW_ON_ERROR));
+
+        // Act
+        $commandTester = $this->executeCommand('IntervalsIcu');
+
+        // Assert
+        $I->assertSame(Command::SUCCESS, $commandTester->getStatusCode());
+        $updatedComposerJson = json_decode((string) file_get_contents($composerPath), true, 512, JSON_THROW_ON_ERROR);
+        $autoload = $updatedComposerJson['autoload']['psr-4'];
+        $I->assertSame([$namespace . '\\'], array_keys($autoload));
+        $I->assertSame('src/', $autoload[$namespace . '\\']);
+    }
+
+    public function savesAndRendersTheTextField(UnitTester $I): void
+    {
+        // Arrange
+        $commandTester = $this->executeCommand('Hello World');
+        $I->assertSame(Command::SUCCESS, $commandTester->getStatusCode());
+
+        $widgetNamespace = 'CodeHqDk\\MyDashboard\\Widget\\HelloWorldWidget';
+        $loader = require dirname(__DIR__, 2) . '/vendor/autoload.php';
+        $loader->addPsr4($widgetNamespace . '\\', $this->projectDir . '/src');
+
+        $settingsClass = $widgetNamespace . '\\HelloWorldSettings';
+        $settings = $settingsClass::fromArray(['message' => '<b>Saved & shown</b>']);
+
+        // Act
+        $viewHelper = Stub::makeEmpty(WidgetTypeViewHelperInterface::class, ['getSettings' => $settings]);
+        $viewClass = $widgetNamespace . '\\View\\HelloWorldWidgetView';
+        $view = new $viewClass();
+        $view->setHelper($viewHelper);
+        ob_start();
+        include $this->projectDir . '/src/View/HelloWorldWidgetView.tpl.php';
+        $widgetHtml = ob_get_clean();
+
+        $formHelper = Stub::makeEmpty(
+            WidgetTypeFormHelperInterface::class,
+            ['getTypeSpecificSettings' => $settings]
+        );
+        $formClass = $widgetNamespace . '\\Form\\HelloWorldWidgetFormView';
+        $form = new $formClass($formHelper);
+        $view = $form;
+        ob_start();
+        include $this->projectDir . '/src/Form/HelloWorldWidgetFormView.tpl.php';
+        $formHtml = ob_get_clean();
+
+        // Assert
+        $I->assertSame(['message' => '<b>Saved & shown</b>'], $settings->jsonSerialize());
+        $I->assertSame('<b>Saved & shown</b>', $settings->getSetupHelperText());
+        $I->assertStringContainsString('name="message"', (string) $formHtml);
+        $I->assertStringContainsString('value="&lt;b&gt;Saved &amp; shown&lt;/b&gt;"', (string) $formHtml);
+        $I->assertStringContainsString('&lt;b&gt;Saved &amp; shown&lt;/b&gt;', (string) $widgetHtml);
     }
 
     public function doesNotOverwriteAnExistingFile(UnitTester $I): void

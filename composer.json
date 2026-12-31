@@ -8,6 +8,7 @@
         "symfony/string": "^8.2"
     },
     "require-dev": {
+        "codehq-dk/my-dashboard-interfaces": "^4.0",
         "codeception/codeception": "^5.3",
         "codeception/module-asserts": "*",
         "codeception/module-phpbrowser": "*",

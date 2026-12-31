@@ -3,6 +3,12 @@
 
 --------------------
 
+## Version 1.0.3
+31-12-2026
+### Changes
+* Fix wrong composer auto-load section
+* Better Hello world example
+ 
 ## Version 1.0.2
 31-12-2026
 ### Changes

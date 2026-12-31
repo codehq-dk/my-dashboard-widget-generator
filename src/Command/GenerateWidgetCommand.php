@@ -80,6 +80,7 @@ class GenerateWidgetCommand extends Command
         }
 
         $namespace = 'CodeHqDk\\MyDashboard\\Widget\\' . $className . 'Widget';
+        $namespacePrefix = $namespace . '\\';
         $resourceDir = dirname(__DIR__, 2) . '/resources';
         $logoPath = $resourceDir . '/logo-type2.png';
         $logoLicensePath = $resourceDir . '/logo-type2.LICENSE';
@@ -124,10 +125,12 @@ class GenerateWidgetCommand extends Command
         }
 
         $autoload = $composerJson['autoload']['psr-4'] ?? [];
-        if (isset($autoload[$namespace]) && $autoload[$namespace] !== 'src/') {
-            $io->error(sprintf('Composer already maps %s to a different directory.', $namespace));
+        foreach ([$namespace, $namespacePrefix] as $autoloadPrefix) {
+            if (isset($autoload[$autoloadPrefix]) && $autoload[$autoloadPrefix] !== 'src/') {
+                $io->error(sprintf('Composer already maps %s to a different directory.', $autoloadPrefix));
 
-            return Command::FAILURE;
+                return Command::FAILURE;
+            }
         }
 
         $composerJson['require'] ??= [];
@@ -135,7 +138,8 @@ class GenerateWidgetCommand extends Command
         $composerJson['require-dev'] ??= [];
         $composerJson['require-dev']['codehq-dk/my-dashboard-widget-tester'] ??= '^1.0';
         $composerJson['autoload']['psr-4'] ??= [];
-        $composerJson['autoload']['psr-4'][$namespace] = 'src/';
+        unset($composerJson['autoload']['psr-4'][$namespace]);
+        $composerJson['autoload']['psr-4'][$namespacePrefix] = 'src/';
 
         $filesystem = new Filesystem();
         foreach ($files as $relativePath => $contents) {
@@ -228,19 +232,36 @@ class GenerateWidgetCommand extends Command
 
                 class {$settingsClass} implements WidgetTypeSettings
                 {
+                    private string \$message = '';
+
+                    public function getMessage(): string
+                    {
+                        return \$this->message;
+                    }
+
+                    public function setMessage(string \$message): void
+                    {
+                        \$this->message = \$message;
+                    }
+
                     public function jsonSerialize(): array
                     {
-                        return [];
+                        return [
+                            'message' => \$this->message,
+                        ];
                     }
 
                     public static function fromArray(array \$data): self
                     {
-                        return new self();
+                        \$settings = new self();
+                        \$settings->setMessage((string) (\$data['message'] ?? ''));
+
+                        return \$settings;
                     }
 
                     public function getSetupHelperText(): string
                     {
-                        return 'Hello World!';
+                        return \$this->message !== '' ? \$this->message : 'Hello World!';
                     }
                 }
                 PHP . "\n",
@@ -302,6 +323,13 @@ class GenerateWidgetCommand extends Command
                     {
                         return \$this->getHelper()->getSettings({$settingsClass}::class);
                     }
+
+                    public function getMessage(): string
+                    {
+                        \$settings = \$this->getSettings();
+
+                        return \$settings instanceof {$settingsClass} ? \$settings->getMessage() : '';
+                    }
                 }
                 PHP . "\n",
             "src/View/{$viewClass}.tpl.php" => <<<PHP
@@ -312,7 +340,7 @@ class GenerateWidgetCommand extends Command
                 /** @var {$viewClass} \$view */
                 ?>
                 <div class="widget-type-{$slug}">
-                    <div class="widget-body">Hello World!</div>
+                    <div class="widget-body"><?= htmlspecialchars(\$view->getMessage() !== '' ? \$view->getMessage() : 'Hello World!', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></div>
                 </div>
                 PHP . "\n",
             "src/Form/{$formClass}.php" => <<<PHP
@@ -322,6 +350,7 @@ class GenerateWidgetCommand extends Command
 
                 use CodeHqDk\\MyDashboard\\Interfaces\\WidgetTypeFormHelperInterface;
                 use CodeHqDk\\MyDashboard\\Interfaces\\WidgetTypeFormView;
+                use {$namespace}\\{$settingsClass};
 
                 class {$formClass} implements WidgetTypeFormView
                 {
@@ -332,6 +361,13 @@ class GenerateWidgetCommand extends Command
                     public function getHelper(): WidgetTypeFormHelperInterface
                     {
                         return \$this->helper;
+                    }
+
+                    public function getSettings(): ?{$settingsClass}
+                    {
+                        \$settings = \$this->helper->getTypeSpecificSettings();
+
+                        return \$settings instanceof {$settingsClass} ? \$settings : null;
                     }
                 }
                 PHP . "\n",
@@ -354,6 +390,12 @@ class GenerateWidgetCommand extends Command
                     <form action="<?= \$view->getHelper()->getWidgetFormPostUrl() ?>" method="post">
                         <?= \$view->getHelper()->insertCommonHiddenFormElements() ?>
                         <?= \$view->getHelper()->insertPredefinedSettingsDropdown() ?>
+                        <div class="field">
+                            <label class="label" for="message">Message</label>
+                            <div class="control">
+                                <input class="input" id="message" name="message" type="text" value="<?= htmlspecialchars(\$view->getSettings()?->getMessage() ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" placeholder="Hello World!">
+                            </div>
+                        </div>
                         <?= \$view->getHelper()->insertCommonSettingsFormElements() ?>
                         <button class="button is-primary" type="submit" name="save_widget_settings">Save</button>
                     </form>

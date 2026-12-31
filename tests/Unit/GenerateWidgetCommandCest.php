@@ -47,6 +47,12 @@ class GenerateWidgetCommandCest
         $I->assertFileExists($this->projectDir . '/public/logo-type2.LICENSE');
         $I->assertFileExists($this->projectDir . '/public/assets/widgets/hello-world/icon/hello-world.svg');
 
+        $viteConfig = file_get_contents($this->projectDir . '/vite.config.mjs');
+        $I->assertStringContainsString(
+            "'hello-world-widget': resolve(__dirname, 'typescript/Widgets/HelloWorldWidget.ts')",
+            (string) $viteConfig
+        );
+
         $logo = file_get_contents($this->projectDir . '/public/logo-type2.png');
         $I->assertSame("\x89PNG\r\n\x1a\n", substr((string) $logo, 0, 8));
         $I->assertStringContainsString('HelloWorldWidgetProvider::class', (string) file_get_contents($this->projectDir . '/public/index.php'));
@@ -73,14 +79,37 @@ class GenerateWidgetCommandCest
         $originalComposerJson = file_get_contents($this->projectDir . '/composer.json');
 
         // Act
-        $commandTester = $this->executeCommand('Another Widget');
+        $commandTester = $this->executeCommand('Another Widget', 'no');
 
         // Assert
-        $I->assertSame(Command::FAILURE, $commandTester->getStatusCode());
-        $I->assertStringContainsString('Refusing to overwrite existing file: package.json', $commandTester->getDisplay());
+        $I->assertSame(Command::SUCCESS, $commandTester->getStatusCode());
+        $I->assertStringContainsString('Overwrite these files?', $commandTester->getDisplay());
+        $I->assertStringContainsString('Generation cancelled. No files were changed.', $commandTester->getDisplay());
         $I->assertSame($existingPackageJson, file_get_contents($this->projectDir . '/package.json'));
         $I->assertSame($originalComposerJson, file_get_contents($this->projectDir . '/composer.json'));
         $I->assertFalse(file_exists($this->projectDir . '/src/AnotherWidgetWidgetType.php'));
+    }
+
+    public function overwritesExistingFilesAfterConfirmation(UnitTester $I): void
+    {
+        // Arrange: put old content at a path that the generator creates.
+        mkdir($this->projectDir . '/src', 0777, true);
+        file_put_contents($this->projectDir . '/src/HelloWorldWidgetType.php', 'old widget type');
+
+        // Act
+        $commandTester = $this->executeCommand('Hello World', 'yes');
+
+        // Assert
+        $I->assertSame(Command::SUCCESS, $commandTester->getStatusCode());
+        $I->assertStringContainsString('Overwrite these files?', $commandTester->getDisplay());
+        $I->assertStringContainsString(
+            "class HelloWorldWidgetType implements WidgetType",
+            (string) file_get_contents($this->projectDir . '/src/HelloWorldWidgetType.php')
+        );
+        $I->assertStringNotContainsString(
+            'old widget type',
+            (string) file_get_contents($this->projectDir . '/src/HelloWorldWidgetType.php')
+        );
     }
 
     private function executeCommandWithPrompt(string $name): CommandTester
@@ -92,10 +121,15 @@ class GenerateWidgetCommandCest
         return $commandTester;
     }
 
-    private function executeCommand(string $name): CommandTester
+    private function executeCommand(string $name, ?string $confirmation = null): CommandTester
     {
         $commandTester = new CommandTester(new GenerateWidgetCommand());
-        $this->runInProjectDirectory(fn () => $commandTester->execute(['name' => $name]));
+        if ($confirmation !== null) {
+            $commandTester->setInputs([$confirmation]);
+        }
+        $this->runInProjectDirectory(
+            fn () => $commandTester->execute(['name' => $name], ['interactive' => true])
+        );
 
         return $commandTester;
     }

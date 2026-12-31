@@ -18,7 +18,7 @@ vendor/bin/generate-widget
 vendor/bin/generate-widget "Hello World"
 ```
 
-The command creates the PHP provider, widget type, settings, view and form classes, PHP templates, the WidgetTester `public/index.php`, the `logo-type2.png` logo, an SVG icon, and Vite/Sass/TypeScript source files. It also adds the widget namespace, `my-dashboard-interfaces` requirement, and WidgetTester development requirement to the package's `composer.json`. Existing generated file paths are never overwritten.
+The command creates the PHP provider, widget type, settings, view and form classes, PHP templates, the WidgetTester `public/index.php`, the `logo-type2.png` logo, an SVG icon, and Vite/Sass/TypeScript source files. It also adds the widget namespace, `my-dashboard-interfaces` requirement, and WidgetTester development requirement to the package's `composer.json`. If generated files already exist, the command lists them and asks before overwriting; declining leaves the project unchanged.
 
 Refresh the Composer lockfile/autoloader and build the frontend assets:
 

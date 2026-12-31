@@ -99,11 +99,27 @@ class GenerateWidgetCommand extends Command
 
         $files = $this->getFiles($namespace, $className, $slug, $name, $packageName, $logo, $logoLicense);
 
+        $existingFiles = [];
         foreach (array_keys($files) as $relativePath) {
             if (file_exists($projectDir . '/' . $relativePath)) {
-                $io->error(sprintf('Refusing to overwrite existing file: %s', $relativePath));
+                $existingFiles[] = $relativePath;
+            }
+        }
+
+        if ($existingFiles !== []) {
+            $io->warning('The following generated files already exist:');
+            $io->listing($existingFiles);
+
+            if (!$input->isInteractive()) {
+                $io->error('Run the command interactively to confirm overwriting these files.');
 
                 return Command::FAILURE;
+            }
+
+            if (!$io->confirm('Overwrite these files?', false)) {
+                $io->warning('Generation cancelled. No files were changed.');
+
+                return Command::SUCCESS;
             }
         }
 
@@ -405,7 +421,7 @@ class GenerateWidgetCommand extends Command
                         sourcemap: false,
                         rollupOptions: {
                             input: {
-                                '{$slug}': resolve(__dirname, 'typescript/Widgets/{$baseName}.ts'),
+                                '{$slug}-widget': resolve(__dirname, 'typescript/Widgets/{$baseName}.ts'),
                             },
                             output: {
                                 entryFileNames: 'widgets/{$slug}/js/[name].[hash].js',
